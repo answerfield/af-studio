@@ -1,6 +1,7 @@
 import type { DiagnosticInfo, DropPosition } from './protocol.js';
 import { el } from './dom.js';
 import { DRAG_NODE } from './palette.js';
+import { iconButton } from './icons.js';
 
 /** Rendered element that represents a node of the main document. */
 export type NodeElement = HTMLElement & { dataset: { node: string; src?: string } };
@@ -21,6 +22,10 @@ export interface OverlayCallbacks {
     editText?(element: NodeElement, point?: { x: number; y: number }): void;
     /** After every redraw (e.g. to reposition point handles). */
     drawn?(): void;
+    /** "+" button or key: open the palette at the selection (or at the end of the item). */
+    insert?(): void;
+    /** Symbol on the selection: reveal the node in the source. */
+    showSource?(element: NodeElement): void;
 }
 
 /** Drop target: before, after or inside a node. */
@@ -48,6 +53,12 @@ export class Overlay {
     private readonly selectLabel: HTMLElement;
     private readonly dropLine: HTMLElement;
     private readonly dropBox: HTMLElement;
+    /** "+" below the selection, or at the end of the item without one. */
+    private readonly plus: HTMLButtonElement;
+    /** Actions on the selection (source, duplicate, remove), at its top right corner. */
+    private readonly actions: HTMLElement;
+    private readonly duplicateButton: HTMLButtonElement;
+    private readonly removeButton: HTMLButtonElement;
     private hovered?: NodeElement;
     private selectedId?: string;
     private diagnostics: DiagnosticInfo[] = [];
@@ -70,7 +81,17 @@ export class Overlay {
         this.dropBox = el(doc, 'div', { class: 'designer-drop-box', attrs: { hidden: '' } });
         this.layer = el(doc, 'div', { class: 'designer-layer', attrs: { 'aria-hidden': 'true' } }, this.hoverBox, this.selectBox, this.dropLine, this.dropBox);
         this.status = el(doc, 'div', { class: 'designer-announce', attrs: { role: 'status', 'aria-live': 'polite' } });
-        this.tools = el(doc, 'div', { class: 'designer-tools' }, this.status);
+        this.plus = el(doc, 'button', { class: 'designer-plus', attrs: { type: 'button', hidden: '' } });
+        this.plus.addEventListener('click', () => this.callbacks.insert?.());
+        const act = (f: (n: NodeElement) => void) => () => { const s = this.selection; if (s) f(s); };
+        this.duplicateButton = iconButton(doc, 'duplicate', 'Duplizieren (Strg+D)', act(n => this.callbacks.duplicate?.(n)));
+        this.removeButton = iconButton(doc, 'remove', 'Entfernen (Entf)', act(n => this.callbacks.remove(n)), 'danger');
+        this.actions = el(doc, 'div', { class: 'designer-selection-actions', attrs: { hidden: '' } },
+            iconButton(doc, 'source', 'In der Quelle anzeigen', act(n => this.callbacks.showSource?.(n))), this.duplicateButton, this.removeButton);
+        // not in the tab order: Tab walks the nodes; the keys (+, Entf, Strg+D) and the panel offer the same
+        for (const button of [this.plus, ...this.actions.querySelectorAll('button')]) button.tabIndex = -1;
+        this.setActions(undefined);
+        this.tools = el(doc, 'div', { class: 'designer-tools' }, this.status, this.plus, this.actions);
         preview.append(this.layer, this.tools);
 
         preview.classList.add('studio-design');
@@ -132,6 +153,12 @@ export class Overlay {
         this.schedule();
     }
 
+    /** Which actions the selection offers (known once it is described); hides duplicate and remove until then. */
+    setActions(actions: { duplicate: boolean; remove: boolean } | undefined): void {
+        this.duplicateButton.hidden = !actions?.duplicate;
+        this.removeButton.hidden = !actions?.remove;
+    }
+
     /** Replaces the diagnostics shown as badges. */
     setDiagnostics(diagnostics: DiagnosticInfo[]): void {
         this.diagnostics = diagnostics;
@@ -180,6 +207,8 @@ export class Overlay {
     };
 
     private readonly onClick = (e: MouseEvent): void => {
+        // controls over the preview handle their own clicks
+        if (this.tools.contains(e.target as Node)) return;
         e.preventDefault();
         e.stopPropagation();
         this.preview.focus({ preventScroll: true });
@@ -187,6 +216,7 @@ export class Overlay {
     };
 
     private readonly onDoubleClick = (e: MouseEvent): void => {
+        if (this.tools.contains(e.target as Node)) return;
         e.preventDefault();
         e.stopPropagation();
         const hit = this.hitTest(e.clientX, e.clientY);
@@ -214,6 +244,12 @@ export class Overlay {
         if (current && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
             e.preventDefault();
             this.callbacks.duplicate?.(current);
+            return;
+        }
+        // not with modifiers: Ctrl/Cmd and + zooms the window
+        if ((e.key === '+' || e.key === 'Insert') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.callbacks.insert?.();
             return;
         }
         if (current && e.key === 'F2') {
@@ -379,6 +415,14 @@ export class Overlay {
         const selected = this.selection;
         this.place(this.selectBox, selected, origin);
         this.selectLabel.textContent = selected ? labelOf(selected) : '';
+        this.placePlus(selected, origin);
+        // actions only where the host can reveal the source (the designer always can)
+        const r = selected && this.callbacks.showSource ? boundsOf(selected) : undefined;
+        this.actions.hidden = !r;
+        if (r) {
+            this.actions.style.left = `${r.right - origin.left + 3}px`;
+            this.actions.style.top = `${r.top - origin.top - 3}px`;
+        }
         this.layer.querySelectorAll('.designer-badge').forEach(b => b.remove());
         for (const [node, diagnostics] of this.diagnosticsByNode()) {
             const r = boundsOf(node);
@@ -405,6 +449,21 @@ export class Overlay {
             result.set(el, [...(result.get(el) ?? []), d]);
         }
         return result;
+    }
+
+    /** "+" centered on the bottom edge of the selection (right edge in a row), or of the item without a selection. */
+    private placePlus(selected: NodeElement | undefined, origin: DOMRect): void {
+        const anchor = selected ?? this.preview.querySelector<NodeElement>('af-root[data-node]') ?? undefined;
+        const r = anchor && this.callbacks.insert ? boundsOf(anchor) : undefined;
+        this.plus.hidden = !r;
+        if (!r || !anchor) return;
+        const parent = selected && parentNode(selected);
+        const horizontal = !!parent && isHorizontal(parent);
+        const label = !selected || anchor.tagName === 'AF-ROOT' ? 'Baustein am Ende der Aufgabe einfügen' : `Baustein bei ${labelOf(anchor)} einfügen`;
+        this.plus.title = `${label} (Taste +)`;
+        this.plus.setAttribute('aria-label', label);
+        this.plus.style.left = `${(horizontal ? r.right : r.left + r.width / 2) - origin.left}px`;
+        this.plus.style.top = `${(horizontal ? r.top + r.height / 2 : r.bottom) - origin.top}px`;
     }
 
     private place(box: HTMLElement, el: NodeElement | undefined, origin: DOMRect): void {

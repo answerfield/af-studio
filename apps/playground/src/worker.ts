@@ -1,8 +1,11 @@
 // Language worker: Langium services in memory, builds dev bundles for the preview and answers editor requests.
 import { DocumentValidator, EmptyFileSystem, URI, type LangiumDocument } from 'langium';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { computeEdit, createItemServices, describeNode, EditError, loadBuiltinDocuments, paletteOf } from '@answerfield/language';
+import { computeEdit, createItemServices, describeNode, EditError, libraryInfos, loadBuiltinDocuments, paletteOf } from '@answerfield/language';
 import { compileForEditor, registerCompilerChecks } from '@answerfield/compiler';
+import { LIBRARY as GEOMETRY } from '@answerfield/lib-geometry';
+import { LIBRARY as STD } from '@answerfield/stdlib';
+import { LIBRARY as MEDIA } from '@answerfield/lib-media';
 import type { CompletionResult, Diagnostics, EditResult, FromWorker, ToWorker, WorkerRequest } from './protocol.js';
 
 const SYNTAX_CODES = new Set([DocumentValidator.LexingError, DocumentValidator.ParsingError]);
@@ -14,7 +17,8 @@ const KINDS: Record<number, string> = {
 const scope = self as unknown as { postMessage(message: FromWorker): void; onmessage: ((e: MessageEvent<ToWorker>) => void) | null };
 const post = (message: FromWorker) => scope.postMessage(message);
 
-const { shared, Item } = createItemServices(EmptyFileSystem);
+// The official libraries, bundled; a document includes them with `use`
+const { shared, Item } = createItemServices(EmptyFileSystem, { libraries: [STD, GEOMETRY, MEDIA] });
 registerCompilerChecks(Item);
 const textDocuments = shared.workspace.TextDocuments;
 
@@ -117,6 +121,8 @@ async function answer(request: WorkerRequest): Promise<unknown> {
             return describeNode(Item, document, request.node) ?? null;
         case 'palette':
             return paletteOf(Item, document.uri);
+        case 'libraries':
+            return libraryInfos(Item, document.uri);
         case 'edit': {
             if (document.textDocument.version !== request.version) {
                 return { ok: false, error: 'Der Text hat sich inzwischen geändert, bitte erneut versuchen.' } satisfies EditResult;

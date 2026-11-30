@@ -39,7 +39,21 @@ export class StructureProvider implements vscode.TreeDataProvider<StructureNode>
     private roots: StructureNode[] = [];
     private loading?: Promise<void>;
     private refreshTimer?: ReturnType<typeof setTimeout>;
-    view?: vscode.TreeView<StructureNode>;
+    /** A change arrived while the view was hidden or collapsed: reload when it is shown. */
+    private stale = false;
+    private view?: vscode.TreeView<StructureNode>;
+
+    /** Connects the tree view; a hidden view reloads only when it becomes visible. */
+    setView(view: vscode.TreeView<StructureNode>): vscode.Disposable {
+        this.view = view;
+        const visibility = view.onDidChangeVisibility(e => {
+            if (e.visible && this.stale) {
+                this.stale = false;
+                this.refresh();
+            }
+        });
+        return vscode.Disposable.from(view, visibility);
+    }
 
     /** Sets the document shown (that of the active AF editor, or none). */
     setDocument(uri: vscode.Uri | undefined): void {
@@ -52,8 +66,13 @@ export class StructureProvider implements vscode.TreeDataProvider<StructureNode>
         return this.document;
     }
 
-    /** Reloads debounced, e.g. after each language server validation. */
-    scheduleRefresh(): void {
+    /** Reloads debounced after a validation of `uris` (all if absent), only if they include its document. */
+    scheduleRefresh(uris?: readonly string[]): void {
+        if (!this.document || (uris && !uris.includes(this.document.toString()))) return;
+        if (!this.view?.visible) {
+            this.stale = true;
+            return;
+        }
         clearTimeout(this.refreshTimer);
         this.refreshTimer = setTimeout(() => this.refresh(), 150);
     }
@@ -83,8 +102,13 @@ export class StructureProvider implements vscode.TreeDataProvider<StructureNode>
         this.roots = (symbols ?? []).filter(s => 'children' in s).map(s => wrap(s));
     }
 
-    getChildren(node?: StructureNode): StructureNode[] {
-        return node ? node.children : this.roots;
+    /** Children of a node; the roots are reloaded first if a change arrived while nobody looked. */
+    getChildren(node?: StructureNode): StructureNode[] | Promise<StructureNode[]> {
+        if (node) return node.children;
+        if (!this.stale) return this.roots;
+        this.stale = false;
+        this.loading = this.load();
+        return this.loading.then(() => this.roots);
     }
 
     getParent(node: StructureNode): StructureNode | undefined {

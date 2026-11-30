@@ -15,7 +15,7 @@ async function until(check, what, timeout = 15000) {
 }
 
 exports.run = async function () {
-    const ext = vscode.extensions.all.find(e => e.id.endsWith('af-vscode'));
+    const ext = vscode.extensions.all.find(e => e.id.endsWith('.answerfield'));
     const folder = vscode.workspace.workspaceFolders[0].uri.fsPath;
     const uri = vscode.Uri.file(path.join(folder, 'basic/fractions/fraction1.af'));
 
@@ -38,7 +38,7 @@ exports.run = async function () {
     assert.strictEqual(api.structure.uri?.fsPath, uri.fsPath, 'Struktur im answerfield-Editor');
 
     const roots = await until(async () => {
-        const r = api.structure.getChildren();
+        const r = await api.structure.getChildren();
         return r.length > 0 ? r : undefined;
     }, 'Baum');
     const print = (nodes, d = 0) => nodes.flatMap(n => [`${'  '.repeat(d)}${n.symbol.name}`, ...print(n.children, d + 1)]);

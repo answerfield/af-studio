@@ -16,6 +16,7 @@ export type WorkerRequest =
     | { kind: 'hover'; offset: number }
     | { kind: 'describe'; node: string }
     | { kind: 'palette' }
+    | { kind: 'libraries' }
     | { kind: 'edit'; version: number; intent: EditIntent };
 
 /** Messages from the language worker to the page. */

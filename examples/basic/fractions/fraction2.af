@@ -1,7 +1,9 @@
 // Aufgabe 2: Anteile einfärben
 //
-// Zeigt: einen neuen Aufgabentyp, gebaut nur aus vorhandenen Bausteinen (plane, sector aus std, group, toggle mit Form),
+// Zeigt: einen neuen Aufgabentyp, gebaut nur aus vorhandenen Bausteinen (plane, sector aus der Bibliothek geometry, group, toggle mit Form),
 // ohne Player-Code. Dazu ein diagnostischer Code für einen typischen Fehler.
+
+use geometry
 
 /**
  * Kreis aus gleich großen Teilen, die sich einzeln einfärben lassen.
@@ -23,7 +25,7 @@ component FractionShading(parts: Int, label: Content): response Int {
                // Ereignisse ändern nur den eigenen Zustand (:=).
                on check:   shaded := shaded + {i},
                on uncheck: shaded := shaded - {i}) {
-          sector(i, of: parts)
+          Sector(i, of: parts)
         }
       }
     }

@@ -25,10 +25,22 @@ export const STUDIO_CSS = /* css */ `
   padding: 6px 12px; border-bottom: 1px solid var(--s-border); background: var(--s-surface);
 }
 .studio-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-.studio-profile { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.studio-profile label { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+/* hidden wins over the display of the groups (tabs with a single item, pages of a one-page item) */
+.studio-toolbar [hidden] { display: none !important; }
+.studio-profile { position: relative; }
+/* highlighted while the preview is adjusted, so it is not mistaken for the default */
+.studio-profile-button[data-active] { border-color: var(--s-accent); color: var(--s-accent); font-weight: 600; }
+.studio-profile-popover {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 1000; width: max-content; max-width: min(24rem, calc(100vw - 24px));
+  padding: 8px 12px; border-radius: 6px; border: 1px solid var(--vscode-widget-border, var(--s-border));
+  background: var(--vscode-editorWidget-background, var(--s-surface)); color: var(--s-fg); box-shadow: 0 6px 24px rgb(0 0 0 / .22);
+}
+.studio-profile-popover fieldset { border: 0; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.studio-profile-popover legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-weight: 600; color: var(--s-muted); font-size: .92em; }
+.studio-profile-popover label { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.studio-profile-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--s-border); padding-top: 8px; }
 .studio-pages { display: flex; gap: 6px; align-items: center; }
-.studio-reset { margin-left: auto; }
+.studio-end { margin-left: auto; display: flex; gap: 6px; }
 .studio-status { padding: 4px 12px; color: var(--s-error); border-bottom: 1px solid var(--s-border); }
 /* Preview on top, responses and coding below, scrolling together.
    In design mode the properties panel sits on the right. */
@@ -41,10 +53,11 @@ export const STUDIO_CSS = /* css */ `
 .studio-modes button:first-child { border-radius: 4px 0 0 4px; }
 .studio-modes button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
 .studio-modes button[aria-pressed="true"] { background: var(--vscode-button-background, #1f5fbf); color: var(--vscode-button-foreground, #fff); box-shadow: none; }
-.studio-preview { background: #e9ecf1; padding: 16px; }
+/* The grey area grows to fill the height; the part below takes only what it needs (none while designing) */
+.studio-preview { background: #e9ecf1; padding: 16px; flex: 1 0 auto; }
 .studio-preview af-root { max-width: 52rem; margin: 0 auto; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.15); min-height: 8rem; }
 .studio-empty { color: var(--s-muted); text-align: center; margin-top: 3rem; }
-.studio-side { border-top: 1px solid var(--s-border); padding: 8px 16px 16px; }
+.studio-side { flex: none; border-top: 1px solid var(--s-border); padding: 8px 16px 16px; }
 .studio-side > * { max-width: 52rem; margin-inline: auto; }
 .studio-side h2 { font-size: 1em; margin: 4px auto 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--s-muted); }
 .studio-side table { width: 100%; border-collapse: collapse; }

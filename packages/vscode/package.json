@@ -1,8 +1,8 @@
 {
-  "name": "af-vscode",
+  "name": "answerfield",
   "displayName": "answerfield",
   "description": "Sprachunterstützung für die Aufgabensprache answerfield (.af)",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "publisher": "indibit",
   "license": "Apache-2.0",
   "engines": {
@@ -43,7 +43,7 @@
       },
       {
         "command": "af.openLibrary",
-        "title": "Bibliothek öffnen (Prelude, std)",
+        "title": "Bibliothek öffnen (Prelude, std, Bibliotheken)",
         "category": "answerfield"
       },
       {
@@ -60,6 +60,34 @@
       {
         "command": "af.newComponent",
         "title": "Neue Komponente",
+        "category": "answerfield"
+      },
+      {
+        "command": "af.includeLibrary",
+        "title": "In Datei einbinden",
+        "category": "answerfield",
+        "icon": "$(add)"
+      },
+      {
+        "command": "af.excludeLibrary",
+        "title": "Aus Datei entfernen",
+        "category": "answerfield",
+        "icon": "$(remove)"
+      },
+      {
+        "command": "af.reloadLibraries",
+        "title": "Bibliotheken neu laden",
+        "category": "answerfield",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "af.chooseEditor",
+        "title": "Standard-Editor wählen (Vorschau und Design oder Text)",
+        "category": "answerfield"
+      },
+      {
+        "command": "af.openLibraryEntry",
+        "title": "Deklaration in der Bibliothek öffnen",
         "category": "answerfield"
       }
     ],
@@ -98,6 +126,37 @@
         {
           "command": "af.revealNode",
           "when": "false"
+        },
+        {
+          "command": "af.includeLibrary",
+          "when": "false"
+        },
+        {
+          "command": "af.excludeLibrary",
+          "when": "false"
+        },
+        {
+          "command": "af.openLibraryEntry",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "af.reloadLibraries",
+          "when": "view == af.libraries",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "af.includeLibrary",
+          "when": "view == af.libraries && viewItem == library-excluded",
+          "group": "inline"
+        },
+        {
+          "command": "af.excludeLibrary",
+          "when": "view == af.libraries && viewItem == library-included",
+          "group": "inline"
         }
       ]
     },
@@ -112,7 +171,7 @@
     "customEditors": [
       {
         "viewType": "af.editor",
-        "displayName": "answerfield-Editor (Vorschau und Design)",
+        "displayName": "Vorschau und Design",
         "selector": [
           {
             "filenamePattern": "*.af"
@@ -128,6 +187,12 @@
           "name": "answerfield-Struktur",
           "when": "af.structureAvailable",
           "icon": "$(list-tree)"
+        },
+        {
+          "id": "af.libraries",
+          "name": "answerfield-Bibliotheken",
+          "when": "af.active",
+          "icon": "$(library)"
         }
       ]
     },
@@ -145,12 +210,14 @@
     "test:integration": "node test-integration/run.mjs"
   },
   "dependencies": {
-    "@answerfield/bundle": "https://github.com/answerfield/af-format/releases/download/v0.1.0/answerfield-bundle-0.1.0.tgz",
-    "@answerfield/compiler": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-compiler-0.1.0.tgz",
-    "@answerfield/editing": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-editing-0.1.0.tgz",
-    "@answerfield/language": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-language-0.1.0.tgz",
-    "@answerfield/stdlib": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-stdlib-0.1.0.tgz",
-    "@answerfield/studio-ui": "0.1.2",
+    "@answerfield/bundle": "https://github.com/answerfield/af-format/releases/download/v0.2.0/answerfield-bundle-0.2.0.tgz",
+    "@answerfield/compiler": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-compiler-0.2.0.tgz",
+    "@answerfield/editing": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-editing-0.2.0.tgz",
+    "@answerfield/language": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-language-0.2.0.tgz",
+    "@answerfield/lib-geometry": "https://github.com/answerfield/af-libraries/releases/download/v0.1.0/answerfield-lib-geometry-0.1.0.tgz",
+    "@answerfield/lib-media": "https://github.com/answerfield/af-libraries/releases/download/v0.1.0/answerfield-lib-media-0.1.0.tgz",
+    "@answerfield/stdlib": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-stdlib-0.2.0.tgz",
+    "@answerfield/studio-ui": "0.2.0",
     "langium": "~4.4.0",
     "vscode-languageclient": "~10.1.2",
     "vscode-languageserver": "~10.1.0"

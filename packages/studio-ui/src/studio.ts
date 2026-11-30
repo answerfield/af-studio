@@ -4,8 +4,9 @@ import {
     type AdaptationReport, type ItemInstance, type NeedsProfile
 } from '@answerfield/runtime-core';
 import { attachPractice, type Practice } from '@answerfield/practice';
+import { ProfileMenu } from './profile.js';
 import { renderItem, type Rendered } from '@answerfield/runtime-wc';
-import { Designer, type DiagnosticInfo, type EditIntent, type NodeDescription, type PaletteEntry } from '@answerfield/designer';
+import { Designer, type DiagnosticInfo, type EditIntent, type LibraryInfo, type NodeDescription, type PaletteEntry } from '@answerfield/designer';
 import type { EditReply, FromStudio, StudioHost, ToStudio } from './protocol.js';
 import { STUDIO_CSS } from './studio-css.js';
 import { BookletView } from './booklet-view.js';
@@ -58,6 +59,8 @@ export class Studio {
         tabs: HTMLElement; modes: HTMLElement; profile: HTMLElement; pages: HTMLElement; status: HTMLElement;
         preview: HTMLElement; responses: HTMLElement; title: HTMLElement; properties: HTMLElement; main: HTMLElement;
         adaptation: HTMLElement;
+        check: HTMLButtonElement;
+        side: HTMLElement;
     };
 
     constructor(container: HTMLElement, private readonly host: StudioHost) {
@@ -79,10 +82,13 @@ export class Studio {
               <button type="button" data-mode="design">Design</button>
             </div>
             <nav class="studio-tabs" aria-label="Aufgaben"></nav>
-            <div class="studio-profile" role="group" aria-label="Bedarfsprofil"></div>
             <div class="studio-pages"></div>
             <button type="button" class="studio-skip" title="Nur Vorschau: Lesezeit, Wiedergabe oder Pause sofort beenden" hidden>Phase überspringen</button>
-            <button type="button" class="studio-reset" title="Antworten und Zustand zurücksetzen">Zurücksetzen</button>
+            <div class="studio-end">
+              <div class="studio-profile"></div>
+              <button type="button" class="studio-check" title="Antworten prüfen und Rückmeldung zeigen wie beim Üben">Prüfen</button>
+              <button type="button" class="studio-reset" title="Antworten und Zustand zurücksetzen">Zurücksetzen</button>
+            </div>
           </header>
           <div class="studio-status" role="status" hidden></div>
           <main class="studio-main">
@@ -106,16 +112,24 @@ export class Studio {
             tabs: q('.studio-tabs'), modes: q('.studio-modes'), profile: q('.studio-profile'), pages: q('.studio-pages'),
             status: q('.studio-status'), preview: q('.studio-preview'), responses: q('.studio-responses'),
             title: q('#studio-side-title'), properties: q('.studio-properties'), main: q('.studio-main'),
-            adaptation: q('.studio-adaptation')
+            adaptation: q('.studio-adaptation'), check: q('.studio-check') as HTMLButtonElement, side: q('.studio-side')
         };
         q('.studio-reset').addEventListener('click', () => this.reset());
+        this.el.check.addEventListener('click', () => { this.practice?.check(); });
         q('.studio-skip').addEventListener('click', () => this.skipPhase());
+        // web links in the properties (reference) open through the host, which knows how
+        this.el.properties.addEventListener('click', e => {
+            const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="https://"]');
+            if (!link) return;
+            e.preventDefault();
+            this.host.post({ kind: 'open', url: link.href });
+        });
         this.el.modes.querySelectorAll<HTMLButtonElement>('button').forEach(b =>
             b.addEventListener('click', () => this.setMode(b.dataset.mode as StudioMode)));
         this.applyMode();
         this.el.preview.addEventListener('click', e => this.onPreviewClick(e), true);
         this.el.responses.addEventListener('click', e => this.onJudge(e));
-        this.renderProfileControls();
+        new ProfileMenu(this.el.profile, () => this.state.profile, change => this.updateProfile(change));
         host.post({ kind: 'ready' });
     }
 
@@ -327,10 +341,14 @@ export class Studio {
         this.el.modes.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === (design ? 'design' : 'preview'))));
         this.el.main.classList.toggle('studio-main-design', design);
         this.el.properties.hidden = !design;
+        // nothing to answer while designing: no check, no live responses (coding is edited in the form)
+        this.el.check.hidden = design;
+        this.el.side.hidden = design;
         if (design && !this.designer) {
             this.designer = new Designer(this.el.preview, this.el.properties, {
                 describe: node => this.request<NodeDescription | null>({ kind: 'describe', requestId: 0, node }).then(d => d ?? undefined),
                 palette: () => this.request<PaletteEntry[] | null>({ kind: 'palette', requestId: 0 }).then(p => p ?? []),
+                libraries: () => this.request<LibraryInfo[] | null>({ kind: 'libraries', requestId: 0 }).then(l => l ?? []),
                 edit: intent => this.edit(intent),
                 selected: node => { if (node?.src) this.host.post({ kind: 'select', src: node.src, focus: false }); },
                 showSource: src => this.host.post({ kind: 'select', src, focus: true })
@@ -428,52 +446,6 @@ export class Studio {
         const label = document.createElement('span');
         label.textContent = `Seite ${page + 1} / ${instance.pageCount}`;
         this.el.pages.replaceChildren(button('‹', 'Vorherige Seite', page - 1), label, button('›', 'Nächste Seite', page + 1));
-    }
-
-    private renderProfileControls(): void {
-        const profile = this.state.profile;
-        const select = document.createElement('select');
-        select.title = 'Vergrößerung';
-        select.setAttribute('aria-label', 'Vergrößerung');
-        for (const scale of [1, 1.5, 2, 3]) {
-            const option = document.createElement('option');
-            option.value = String(scale);
-            option.textContent = `${scale * 100} %`;
-            option.selected = (profile.display?.scale ?? 1) === scale;
-            select.append(option);
-        }
-        select.addEventListener('change', () => this.updateProfile(p => ({ ...p, display: { ...p.display, scale: Number(select.value) } })));
-
-        const check = (label: string, get: (p: NeedsProfile) => boolean, set: (p: NeedsProfile, v: boolean) => NeedsProfile) => {
-            const wrapper = document.createElement('label');
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.checked = get(profile);
-            input.addEventListener('change', () => this.updateProfile(p => set(p, input.checked)));
-            wrapper.append(input, ` ${label}`);
-            return wrapper;
-        };
-        // Practice: check responses and show feedback as in the learning app
-        const practice = document.createElement('button');
-        practice.type = 'button';
-        practice.textContent = 'Prüfen';
-        practice.title = 'Antworten prüfen und Rückmeldung zeigen (Üben)';
-        practice.addEventListener('click', () => { this.practice?.check(); });
-        this.el.profile.replaceChildren(
-            practice,
-            select,
-            check('Kontrast', p => p.display?.contrast === 'high', (p, v) => ({ ...p, display: { ...p.display, contrast: v ? 'high' : 'normal' } })),
-            check('Umbruch', p => p.display?.reflow === true, (p, v) => ({ ...p, display: { ...p.display, reflow: v } })),
-            check('Einfache Sprache', p => p.content?.simple_language === true, (p, v) => ({ ...p, content: { ...p.content, simple_language: v } })),
-            check('Leichte Sprache', p => p.content?.easy_language === true, (p, v) => ({ ...p, content: { ...p.content, easy_language: v } })),
-            check('Beschreibungen', p => p.content?.extended_descriptions === true, (p, v) => ({ ...p, content: { ...p.content, extended_descriptions: v } })),
-            check('Vorlesen', p => p.content?.read_aloud === 'on_demand', (p, v) => ({ ...p, content: { ...p.content, read_aloud: v ? 'on_demand' : 'off' } })),
-            check('Fokus', p => p.display?.focus_emphasis === true, (p, v) => ({ ...p, display: { ...p.display, focus_emphasis: v } })),
-            check('Taster', p => p.interaction?.switch_access !== undefined, (p, v) => {
-                const { switch_access: _, ...interaction } = p.interaction ?? {};
-                return { ...p, interaction: v ? { ...interaction, switch_access: { mode: 'step' } } : interaction };
-            })
-        );
     }
 
     private updateProfile(change: (p: NeedsProfile) => NeedsProfile): void {

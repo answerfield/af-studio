@@ -1,6 +1,6 @@
-import type { EditIntent, EditOutcome, NodeDescription, PaletteEntry } from '@answerfield/editing';
+import type { EditIntent, EditOutcome, LibraryInfo, NodeDescription, PaletteEntry } from '@answerfield/editing';
 
-export type { DiagnosticInfo, DropPosition, EditIntent, EditOutcome, NodeDescription, PaletteEntry, ParamDescription, PointHandle, ValueDescription } from '@answerfield/editing';
+export type { CodingDescription, ConditionValue, DiagnosticInfo, DropPosition, EditIntent, EditOutcome, LibraryInfo, NodeDescription, PaletteEntry, ParamDescription, PointHandle, ValueDescription } from '@answerfield/editing';
 
 /**
  * Services the designer needs from its host (VS Code extension or web app). All edits go through the host;
@@ -11,6 +11,8 @@ export interface DesignerHost {
     describe(node: string): Promise<NodeDescription | undefined>;
     /** Building blocks for the palette (elements and components that can be inserted). */
     palette(): Promise<PaletteEntry[]>;
+    /** The libraries the host found, seen from the edited document (included, used). */
+    libraries(): Promise<LibraryInfo[]>;
     /** Applies an edit to the source text. */
     edit(intent: EditIntent): Promise<EditOutcome>;
     /** Selection changed (to sync the text editor cursor). */

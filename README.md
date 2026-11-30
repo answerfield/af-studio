@@ -6,7 +6,7 @@ answerfield ist eine typisierte, deklarativ-reaktive Sprache für digitale Asses
 
 | Paket | Inhalt |
 |---|---|
-| `af-vscode` | Erweiterung für Visual Studio Code |
+| `answerfield` | Erweiterung für Visual Studio Code |
 | `@answerfield/studio-ui` | Oberfläche des Studios: Vorschau, Designer, Prüfen |
 | `@answerfield/designer` | Visueller Designer für Aufgaben |
 | `@answerfield/playground` | Web-Editor mit Vorschau, Sprache und Compiler laufen im Browser |

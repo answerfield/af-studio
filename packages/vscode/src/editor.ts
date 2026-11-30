@@ -4,8 +4,8 @@ import type { Src } from '@answerfield/bundle';
 import type { EditReply, FromStudio, ToStudio } from '@answerfield/studio-ui/protocol';
 import type { StructureProvider } from './structure.js';
 import {
-    DESCRIBE_REQUEST, DEV_BUNDLE_REQUEST, EDIT_REQUEST, PALETTE_REQUEST,
-    type DescribeResponse, type DevBundleResult, type EditResponse, type PaletteResponse
+    DESCRIBE_REQUEST, DEV_BUNDLE_REQUEST, EDIT_REQUEST, LIBRARY_INFO_REQUEST, PALETTE_REQUEST,
+    type DescribeResponse, type DevBundleResult, type EditResponse, type LibraryInfoResponse, type PaletteResponse
 } from './protocol.js';
 
 /** VS Code language ID of .af files. */
@@ -36,6 +36,7 @@ export class AfEditorProvider implements vscode.CustomTextEditorProvider {
         this.editors.add(editor);
         if (panel.active) this.setActive(editor);
         panel.onDidChangeViewState(e => {
+            editor.onVisibility();
             if (e.webviewPanel.active) this.setActive(editor);
             else if (this.active === editor) this.setActive(undefined);
         });
@@ -52,7 +53,7 @@ export class AfEditorProvider implements vscode.CustomTextEditorProvider {
      */
     refreshAll(uris?: readonly string[]): void {
         this.editors.forEach(e => { if (e.dependsOn(uris)) e.scheduleRefresh(); });
-        this.structure.scheduleRefresh();
+        this.structure.scheduleRefresh(uris);
     }
 
     /** Click in the "answerfield-Struktur" view: select the node in the visual editor or preview, else in the text editor. */
@@ -65,6 +66,16 @@ export class AfEditorProvider implements vscode.CustomTextEditorProvider {
             text.selection = new vscode.Selection(range.start, range.start);
             text.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
         }
+    }
+
+    /** Whether a document is open in an AF editor. */
+    hasEditor(uri: vscode.Uri): boolean {
+        return this.editorsFor(uri).length > 0;
+    }
+
+    /** The document of the active AF editor, if one is active. */
+    get activeUri(): vscode.Uri | undefined {
+        return this.active?.document.uri;
     }
 
     /** Whether an AF editor is currently active. */
@@ -92,6 +103,8 @@ class AfEditor implements vscode.Disposable {
     private documents: string[] = [];
     private ready = false;
     private refreshTimer?: ReturnType<typeof setTimeout>;
+    /** A change arrived while the tab was hidden: refresh when it is shown again. */
+    private stale = false;
     private request = 0;
     /** Text selection we set ourselves; its echo event is ignored. */
     private ownSelection?: string;
@@ -125,9 +138,22 @@ class AfEditor implements vscode.Disposable {
         return uris.some(u => u === own || this.documents.includes(u));
     }
 
+    /** Refreshes soon; a hidden tab (kept alive) only notes it and catches up when shown. */
     scheduleRefresh(): void {
+        if (!this.panel.visible) {
+            this.stale = true;
+            return;
+        }
         clearTimeout(this.refreshTimer);
         this.refreshTimer = setTimeout(() => void this.refresh(), 80);
+    }
+
+    /** The tab was shown or hidden. */
+    onVisibility(): void {
+        if (this.panel.visible && this.stale) {
+            this.stale = false;
+            this.scheduleRefresh();
+        }
     }
 
     async refresh(): Promise<void> {
@@ -206,8 +232,16 @@ class AfEditor implements vscode.Disposable {
                 this.post({ kind: 'reply', requestId: message.requestId, result });
                 break;
             }
+            case 'libraries': {
+                const result = await this.client.sendRequest<LibraryInfoResponse>(LIBRARY_INFO_REQUEST, { uri: this.document.uri.toString() }).catch(() => []);
+                this.post({ kind: 'reply', requestId: message.requestId, result });
+                break;
+            }
             case 'edit':
                 this.post({ kind: 'reply', requestId: message.requestId, result: await this.edit(message.version, message.intent) });
+                break;
+            case 'open':
+                await openReference(message.url);
                 break;
         }
     }
@@ -289,4 +323,15 @@ function message(e: unknown): string {
 function isCancellation(e: unknown): boolean {
     const code = (e as { code?: number } | undefined)?.code;
     return code === -32800 || code === -32801 || (e instanceof Error && /cancel/i.test(e.message));
+}
+
+/** A page of the reference: in the Simple Browser beside the editor (built into VS Code), else in the browser. */
+async function openReference(url: string): Promise<void> {
+    if (!/^https:\/\//.test(url)) return;
+    const uri = vscode.Uri.parse(url);
+    try {
+        await vscode.commands.executeCommand('simpleBrowser.api.open', uri, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+    } catch {
+        await vscode.env.openExternal(uri);
+    }
 }

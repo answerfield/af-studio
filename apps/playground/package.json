@@ -1,6 +1,6 @@
 {
   "name": "@answerfield/playground",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "description": "Web-Editor: answerfield-Quelltext links, Vorschau rechts; Sprache und Compiler laufen im Browser",
   "scripts": {
@@ -8,11 +8,14 @@
     "build": "node build.mjs --minify"
   },
   "dependencies": {
-    "@answerfield/bundle": "https://github.com/answerfield/af-format/releases/download/v0.1.0/answerfield-bundle-0.1.0.tgz",
-    "@answerfield/compiler": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-compiler-0.1.0.tgz",
-    "@answerfield/editing": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-editing-0.1.0.tgz",
-    "@answerfield/language": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-language-0.1.0.tgz",
-    "@answerfield/studio-ui": "0.1.2",
+    "@answerfield/bundle": "https://github.com/answerfield/af-format/releases/download/v0.2.0/answerfield-bundle-0.2.0.tgz",
+    "@answerfield/compiler": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-compiler-0.2.0.tgz",
+    "@answerfield/editing": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-editing-0.2.0.tgz",
+    "@answerfield/language": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-language-0.2.0.tgz",
+    "@answerfield/lib-geometry": "https://github.com/answerfield/af-libraries/releases/download/v0.1.0/answerfield-lib-geometry-0.1.0.tgz",
+    "@answerfield/lib-media": "https://github.com/answerfield/af-libraries/releases/download/v0.1.0/answerfield-lib-media-0.1.0.tgz",
+    "@answerfield/stdlib": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-stdlib-0.2.0.tgz",
+    "@answerfield/studio-ui": "0.2.0",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/language": "^6.13.1",
     "@codemirror/lint": "^6.9.7",

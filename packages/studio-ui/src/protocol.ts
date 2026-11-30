@@ -9,7 +9,7 @@ export type ToStudio =
         version?: number;
         diagnostics: { errors: number; warnings: number; syntax?: number; list?: DiagnosticInfo[] };
     }
-    /** Reply to a request (describe, palette, edit). */
+    /** Reply to a request (describe, palette, libraries, edit). */
     | { kind: 'reply'; requestId: number; result: unknown }
     /** Text cursor moved: highlight the matching element (offset in the main document). */
     | { kind: 'reveal'; offset: number };
@@ -23,8 +23,12 @@ export type FromStudio =
     | { kind: 'describe'; requestId: number; node: string }
     /** Building blocks for the palette → reply: PaletteEntry[] */
     | { kind: 'palette'; requestId: number }
+    /** Libraries, seen from the item (its properties without a selection) → reply: LibraryInfo[] */
+    | { kind: 'libraries'; requestId: number }
     /** Apply a designer edit intent → reply: EditReply */
     | { kind: 'edit'; requestId: number; version: number; intent: EditIntent }
+    /** Open a web page (link to the reference); VS Code shows it beside, a web host in a new tab. */
+    | { kind: 'open'; url: string }
     /** Current responses and their coding (e.g. for the host's output view). */
     | { kind: 'responses'; responses: ResponseSet; coding: CodingResult };
 

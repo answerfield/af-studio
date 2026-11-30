@@ -4,7 +4,7 @@ Sprachunterstützung für `.af`-Dateien: Hervorhebung, Fehler und Typprüfung, V
 Hover mit Signaturen und Typen, Gehe zu Definition (auch in die eingebauten Bibliotheken),
 Formatierung und Schnellkorrekturen.
 
-Befehl **answerfield: Bibliothek öffnen** zeigt Prelude und `std`.
+Befehl **answerfield: Bibliothek öffnen** zeigt Prelude, `std` und die Bibliotheken (`use geometry`, `use media`; die offiziellen bringt die Erweiterung mit, weitere findet sie im Arbeitsbereich und in `node_modules`).
 
 ## Vorschau und Design
 

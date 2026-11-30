@@ -1,6 +1,6 @@
 {
   "name": "@answerfield/designer",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "files": [
     "out",
@@ -19,8 +19,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@answerfield/editing": "https://github.com/answerfield/af-language/releases/download/v0.1.0/answerfield-editing-0.1.0.tgz",
-    "@answerfield/runtime-wc": "https://github.com/answerfield/af-runtime/releases/download/v0.1.0/answerfield-runtime-wc-0.1.0.tgz"
+    "@answerfield/editing": "https://github.com/answerfield/af-language/releases/download/v0.2.0/answerfield-editing-0.2.0.tgz",
+    "@answerfield/runtime-wc": "https://github.com/answerfield/af-runtime/releases/download/v0.2.0/answerfield-runtime-wc-0.2.0.tgz"
   },
   "devDependencies": {
     "happy-dom": "^21.0.1",

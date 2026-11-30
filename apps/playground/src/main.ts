@@ -198,6 +198,12 @@ async function fromStudio(message: FromStudio): Promise<void> {
         case 'palette':
             toStudio({ kind: 'reply', requestId: message.requestId, result: await request({ kind: 'palette' }) ?? [] });
             break;
+        case 'libraries':
+            toStudio({ kind: 'reply', requestId: message.requestId, result: await request({ kind: 'libraries' }) ?? [] });
+            break;
+        case 'open':
+            if (/^https:\/\//.test(message.url)) window.open(message.url, '_blank', 'noopener');
+            break;
         case 'edit': {
             const result = await request<EditResult | null>({ kind: 'edit', version: message.version, intent: message.intent });
             toStudio({ kind: 'reply', requestId: message.requestId, result: applyEdit(message.version, result) });

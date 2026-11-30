@@ -1,0 +1,41 @@
+// Metadaten
+//
+// Zeigt: ein Schema für Metadaten (metadata) und eine Aufgabe, die es mit meta ausfüllt. Die Aufzählung ist ein
+// kontrolliertes Vokabular; eine Organisation veröffentlicht ihr Schema am besten als Bibliothek. Metadaten gehen
+// nicht ins Bundle: af meta gibt sie als JSON aus, af compile --meta neben das Bundle.
+
+/** Leitidee der Bildungsstandards im Fach Mathematik (Primarstufe). */
+enum Guideline {
+  /** Zahlen und Operationen */
+  numbers,
+  /** Raum und Form */
+  space,
+  /** Muster und Strukturen */
+  patterns,
+  /** Größen und Messen */
+  measure,
+  /** Daten, Häufigkeit und Wahrscheinlichkeit */
+  data
+}
+
+/**
+ * Einordnung einer Mathematikaufgabe.
+ *
+ * @param id Kennung in der Itembank
+ * @param grade Jahrgangsstufe
+ * @param guideline Leitidee
+ * @param level Kompetenzstufe, wenn sie schon feststeht
+ * @param keywords Schlagwörter
+ */
+metadata Classification(id: Text, grade: Int, guideline: Guideline, level: Int? = none, keywords: List<Text> = [])
+
+item marbles "Murmeln teilen" {
+  meta Classification(id: "BSP-M-001", grade: 3, guideline: numbers, keywords: ["Division", "Rest"])
+  p "Lea hat 17 Murmeln. Sie verteilt sie gleichmäßig an 3 Kinder."
+  p { "Jedes Kind bekommt " each = NumberGap(label: "Murmeln je Kind") " Murmeln, übrig bleiben " rest = NumberGap(label: "übrige Murmeln") "." }
+}
+
+coding marbles {
+  each: correct(each == 5)
+  rest: correct(rest == 2)
+}
